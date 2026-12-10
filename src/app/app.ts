@@ -57,7 +57,7 @@ import { makeEditTarget, TransformSession, type TransformKind } from './transfor
 import * as S from './state';
 import { Autosaver, deleteProject, lastProjectId, listProjects, loadProject, saveProject } from './storage';
 import { collectFiles, imageToSquarePng, objFiles, pickFile, pickFiles, projectFile, safeFileName, shareOrDownload, textOf } from './files';
-import { importGltf, importObj, importStl, ImportError, type ModelImportResult } from '../core/io/modelImport';
+import { importFbx, importGltf, importObj, importStl, ImportError, type ModelImportResult } from '../core/io/modelImport';
 import { IMPORT_LIMITS } from '../core/io/importMesh';
 import { objMtlLibs } from '../core/io/obj';
 import { TexturePainter, diffTiles, flipRows, type PaintLayer, type PaintTile } from '../render/texturePaint';
@@ -239,12 +239,12 @@ export class App implements SceneHost {
   }
 
   /**
-   * Imports an OBJ, STL or glTF into the current project as new objects (one undo step). Pick the
+   * Imports an OBJ, STL, glTF or FBX into the current project as new objects (one undo step). Pick the
    * model alone, an .obj together with its .mtl and textures, or a .zip of them.
    */
   async importModel(): Promise<void> {
     const picked = await pickFiles(
-      '.obj,.mtl,.stl,.glb,.gltf,.bin,.zip,.png,.jpg,.jpeg,.webp,model/obj,model/stl,model/gltf-binary,model/gltf+json,text/plain,application/zip,application/sla,application/octet-stream,image/*',
+      '.obj,.mtl,.stl,.glb,.gltf,.bin,.fbx,.zip,.png,.jpg,.jpeg,.webp,model/obj,model/stl,model/gltf-binary,model/gltf+json,text/plain,application/zip,application/sla,application/octet-stream,image/*',
     );
     if (!picked.length) return;
     try {
@@ -252,8 +252,8 @@ export class App implements SceneHost {
       if (total > IMPORT_LIMITS.maxFileBytes)
         throw new ImportError(`That's ${(total / 1048576).toFixed(0)} MB; the limit is ${IMPORT_LIMITS.maxFileBytes / 1048576} MB`);
       const files = await collectFiles(picked);
-      const models = [...files.keys()].filter((n) => /\.(obj|stl|glb|gltf)$/.test(n));
-      if (!models.length) throw new ImportError('Pick an .obj, .stl or .glb file (or a .zip with one)');
+      const models = [...files.keys()].filter((n) => /\.(obj|stl|glb|gltf|fbx)$/.test(n));
+      if (!models.length) throw new ImportError('Pick an .obj, .stl, .glb or .fbx file (or a .zip with one)');
       const model = models[0];
       const warnings: string[] = [];
       let r: ModelImportResult;
@@ -261,6 +261,8 @@ export class App implements SceneHost {
       const byName = (uri: string) => files.get(uri.split(/[\\/]/).pop()!.toLowerCase());
       if (model.endsWith('.stl')) {
         r = importStl(this.project, files.get(model)!, displayName);
+      } else if (model.endsWith('.fbx')) {
+        r = importFbx(this.project, files.get(model)!, displayName);
       } else if (/\.(glb|gltf)$/.test(model)) {
         r = importGltf(this.project, files.get(model)!, displayName, byName);
       } else {

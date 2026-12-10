@@ -1,4 +1,4 @@
-// Model import (OBJ + MTL, STL): parse, clean up each object, apply the import limits and turn
+// Model import (OBJ + MTL, STL, glTF, FBX): parse, clean up each object, apply the import limits and turn
 // the result into scene objects and materials. Pure: images are resolved by the caller (the
 // app decodes them), this only says which file each object's texture comes from.
 
@@ -15,6 +15,7 @@ import {
 import { parseMtl, parseObj, type MtlMaterial, type ObjObject } from './obj';
 import { parseStl } from './stl';
 import { GltfError, parseGltf } from './gltf';
+import { FbxError, parseFbx } from './fbx';
 import {
   addReports,
   bboxDiagonal,
@@ -121,6 +122,45 @@ export function importGltf(
   }
   const mtl = new Map(scene.materials.map((m) => [m.name, m]));
   const r = importParsed(project, parsed, mtl, { weld: true, joinTris: opts.joinTris ?? true });
+  r.warnings.unshift(...notes);
+  r.embeddedImages = scene.images;
+  return r;
+}
+
+/**
+ * FBX (binary or ASCII, 7.x): polygons are kept as they are (quads and n-gons), the model tree's
+ * transforms are baked in and the file's axes and unit become Z-up meters. Embedded textures come
+ * back in `embeddedImages`; others are named by file, like OBJ. A fully triangulated file has its
+ * triangles joined into quads where they fit. Like glTF, a scene over the object limit is merged.
+ */
+export function importFbx(
+  project: Project,
+  bytes: Uint8Array,
+  fileName = 'Model',
+  opts: { joinTris?: boolean } = {},
+): ModelImportResult {
+  let scene;
+  try {
+    scene = parseFbx(bytes);
+  } catch (e) {
+    if (e instanceof FbxError) throw new ImportError(e.message);
+    throw new ImportError('Could not read that FBX file');
+  }
+  let parsed = scene.objects;
+  if (!parsed.length)
+    throw new ImportError(
+      scene.warnings.some((w) => w.startsWith('curves'))
+        ? 'That FBX file has no meshes (curves and NURBS are not imported)'
+        : 'No meshes found in that FBX file',
+    );
+  const notes = [...scene.warnings];
+  if (parsed.length > IMPORT_LIMITS.maxObjects) {
+    notes.push(`${parsed.length} meshes merged into one object (limit ${IMPORT_LIMITS.maxObjects})`);
+    parsed = [mergeObjects(parsed, fileName.replace(/\.[^.]*$/, '') || 'Model')];
+  }
+  const allTris = parsed.every((o) => o.faces.every((f) => f.length === 3));
+  const mtl = new Map(scene.materials.map((m) => [m.name, m]));
+  const r = importParsed(project, parsed, mtl, { weld: true, joinTris: opts.joinTris ?? allTris });
   r.warnings.unshift(...notes);
   r.embeddedImages = scene.images;
   return r;
