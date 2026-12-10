@@ -423,10 +423,11 @@ function Wheel(props: {
         );
       }
       // Icon on the inner part of the slice, label further out where the slice is wider.
-      // In the narrow outer ring the icon sits just above its label instead (no overlap).
+      // In a narrow ring (the outer tools ring, the small right-hand wheel) the icon sits
+      // just above its label instead, so the two never overlap.
       const at = (f: number): [number, number] => [cx + (r0 + (r1 - r0) * f) * Math.cos(mid), cy + (r0 + (r1 - r0) * f) * Math.sin(mid)];
       let [ix, iy] = at(0.36), [lx, ly] = at(0.72);
-      if (cls === 'tool') {
+      if (cls === 'tool' || r1 - r0 < 100) {
         const [mx, my] = at(0.5);
         [ix, iy, lx, ly] = [mx, my - 9, mx, my + 13];
       }
@@ -550,7 +551,7 @@ export function Wheels({ app }: { app: App }) {
           </div>
         ) : null}
       </Wheel>
-      <Wheel side="right" label="Tools" buttonIcon={cur.icon()} buttonActive={S.isTransformTool.value} items={tools} r1={118} />
+      <Wheel side="right" label="Tools" buttonIcon={cur.icon()} buttonActive={S.isTransformTool.value} items={tools} r1={136} />
     </>
   );
 }

@@ -19,7 +19,11 @@ A touch-first low-poly character modeler for phones (an installable PWA) with a 
   Duplicate, Delete, Material, Modifiers, Item, Select All); the one on the right picks the tool
   (Select, Box, Lasso, Move, Rotate, Scale). Tap to open and tap a slice, or press, slide
   toward a category, keep sliding onto a tool and lift. The last three actions sit above the
-  left button.
+  left button. ☰ → Game feel → **Menus** switches the wheels to a **List** layout (a column of
+  buttons; slide up or down, then across to the tools, and lift; tapping works too).
+- **Game feel:** a retro arcade look (pixel-font menu labels, bundled so they work offline),
+  short synthesized sound effects (☰ → Game feel → **Sounds** turns them off) and a pop-up
+  after each operation showing what changed (e.g. "Subdivide +18 faces").
 - **Object Mode:** primitives (cube, quad sphere, UV sphere, cylinder, cone, torus, plane) and a
   "Character start" (half box with Mirror + Subdivision); move/rotate/scale, duplicate, outliner.
 - **Edit Mode** (vertex / edge / face): extrude, inset, loop cut, merge, delete; select
