@@ -2,6 +2,7 @@ import type { ComponentChildren, JSX } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Icon } from './icons';
 import * as S from '../app/state';
+import { play, type Sfx } from '../app/fx';
 
 export function IconButton(props: {
   icon: JSX.Element;
@@ -36,6 +37,7 @@ export function IconButton(props: {
       onClick={() => {
         if (long.current) return;
         S.haptic(4);
+        play('tap');
         props.onClick();
       }}
     >
@@ -50,6 +52,7 @@ export function Segmented<T extends string>(props: {
   options: { value: T; label?: string; icon?: JSX.Element; title?: string }[];
   onChange: (v: T) => void;
   class?: string;
+  sfx?: Sfx;
 }) {
   return (
     <div class={`segmented ${props.class ?? ''}`} role="radiogroup">
@@ -62,6 +65,7 @@ export function Segmented<T extends string>(props: {
           class={`seg ${props.value === o.value ? 'active' : ''}`}
           onClick={() => {
             S.haptic(4);
+            play(props.sfx ?? 'tap');
             props.onChange(o.value);
           }}
         >
@@ -135,6 +139,7 @@ export function Toggle(props: { value: boolean; onChange: (v: boolean) => void; 
       aria-checked={props.value}
       onClick={() => {
         S.haptic(4);
+        play('tap');
         props.onChange(!props.value);
       }}
     >

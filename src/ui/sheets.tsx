@@ -2,7 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import type { App } from '../app/app';
 import * as S from '../app/state';
 import { Icon } from './icons';
-import { NumberField, Sheet, Stepper, Toggle, IconButton } from './widgets';
+import { NumberField, Segmented, Sheet, Stepper, Toggle, IconButton } from './widgets';
 import { PRIMITIVE_LABELS, type PrimitiveType } from '../core/primitives/primitives';
 import { listProjects, setSetting, type ProjectMeta } from '../app/storage';
 import type { MirrorModifier, SubsurfModifier } from '../core/modifiers/types';
@@ -330,6 +330,33 @@ export function MenuSheet({ app, installPrompt }: { app: App; installPrompt: (()
         <NumberField label="Rot" value={snap.rotateDeg} digits={1} suffix="°" onCommit={(v) => (S.snapSettings.value = { ...snap, rotateDeg: Math.max(0.1, v) })} />
         <NumberField label="Scale" value={snap.scale} onCommit={(v) => (S.snapSettings.value = { ...snap, scale: Math.max(0.001, v) })} />
       </div>
+
+      <h3 class="section">Game feel</h3>
+      <div class="row gap wrap">
+        <Toggle
+          label="Sounds"
+          value={S.soundOn.value}
+          onChange={(v) => {
+            S.soundOn.value = v;
+            void setSetting('sound', v);
+          }}
+        />
+      </div>
+      <div class="row gap">
+        <span class="field-label">Menus</span>
+        <Segmented
+          value={S.menuLayout.value}
+          onChange={(v) => {
+            S.menuLayout.value = v;
+            void setSetting('menuLayout', v);
+          }}
+          options={[
+            { value: 'ring', label: 'Ring', title: 'Menus as a ring of slices around the button' },
+            { value: 'list', label: 'List', title: 'Menus as a list of buttons above the button' },
+          ]}
+        />
+      </div>
+      <p class="note">Ring: slide toward a slice and lift. List: slide up or down the list (then across to its tools) and lift. Tapping works in both.</p>
 
       <h3 class="section">App</h3>
       <div class="row gap wrap">

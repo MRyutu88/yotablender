@@ -6,6 +6,15 @@ import { InputController, installKeyboard } from './input/controller';
 import { Ui } from './ui/Ui';
 import * as S from './app/state';
 import { getSetting } from './app/storage';
+import { installAudioUnlock, setSoundEnabled } from './app/fx';
+import { effect } from '@preact/signals';
+import '@fontsource/chakra-petch/latin-500.css';
+import '@fontsource/chakra-petch/latin-600.css';
+import '@fontsource/chakra-petch/latin-700.css';
+import '@fontsource/chakra-petch/latin-700-italic.css';
+import '@fontsource/pixelify-sans/latin-600.css';
+import '@fontsource/pixelify-sans/latin-700.css';
+import '@fontsource/press-start-2p/latin-400.css';
 import './ui/styles.css';
 
 // Capture errors for the on-screen log (no PC DevTools needed on the phone).
@@ -19,6 +28,12 @@ root.appendChild(canvas);
 const uiRoot = document.createElement('div');
 uiRoot.className = 'ui-root';
 root.appendChild(uiRoot);
+
+// Game feel: sounds (on unless turned off in Settings) and the menu layout.
+installAudioUnlock();
+effect(() => setSoundEnabled(S.soundOn.value));
+void getSetting('sound', true).then((v) => (S.soundOn.value = v));
+void getSetting<'ring' | 'list'>('menuLayout', 'ring').then((v) => (S.menuLayout.value = v === 'list' ? 'list' : 'ring'));
 
 const vp = new Viewport(canvas);
 const app = new App(vp);

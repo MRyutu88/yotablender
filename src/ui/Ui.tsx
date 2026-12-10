@@ -36,6 +36,7 @@ export function Ui({ app, installPrompt }: { app: App; installPrompt: (() => voi
       <BrushCursor />
       <Loupe app={app} />
       <Hud />
+      <Combo />
       <Toasts />
       <UpdateBanner />
     </div>
@@ -51,6 +52,7 @@ function TopBar({ app }: { app: App }) {
       <IconButton icon={Icon.menu()} title="Menu" onClick={() => toggleSheet('menu')} active={S.sheet.value === 'menu'} />
       <Segmented
         class="modeswitch"
+        sfx="mode"
         value={value}
         onChange={(v) => {
           if (v === 'object' || v === 'paint') return app.setMode(v);
@@ -738,6 +740,18 @@ function Hud() {
           <button onClick={() => void navigator.clipboard?.writeText(S.errorLog.value.join('\n'))}>Copy</button>
         </div>
       )}
+    </div>
+  );
+}
+
+/** The game-style pop-up after an action (title and, e.g., the change in face count). */
+function Combo() {
+  const c = S.combo.value;
+  if (!c) return null;
+  return (
+    <div key={c.id} class="combo" aria-hidden="true">
+      <div class="combo-title">{c.title}</div>
+      {c.sub && <div class="combo-sub">{c.sub}</div>}
     </div>
   );
 }
