@@ -5,6 +5,7 @@ import { signal, computed } from '@preact/signals';
 import type { SelectMode } from '../core/mesh/selection';
 import type { Vec3 } from '../core/math/vec3';
 import type { PrimitiveType } from '../core/primitives/primitives';
+import { play } from './fx';
 
 export type Mode = 'object' | 'edit' | 'paint';
 export type ToolId = 'select' | 'box' | 'lasso' | 'move' | 'rotate' | 'scale' | 'cut';
@@ -100,12 +101,19 @@ export const propRadius = signal(0.5);
 /** Falloff circle shown while dragging with proportional editing (CSS px). */
 export const propCircle = signal<{ x: number; y: number; r: number } | null>(null);
 
+// Game feel (Settings): sound effects, and how the action/tool menus are laid out.
+export const soundOn = signal(true);
+export const menuLayout = signal<'ring' | 'list'>('ring');
+/** The big "combo" pop-up after an action runs (e.g. LOOP CUT / +4 faces). */
+export const combo = signal<{ id: number; title: string; sub: string } | null>(null);
+
 export const isTransformTool = computed(() => tool.value === 'move' || tool.value === 'rotate' || tool.value === 'scale');
 
 let toastId = 1;
 export function toast(text: string, kind: Toast['kind'] = 'info', ms = 2200): void {
   const t = { id: toastId++, text, kind };
   toasts.value = [...toasts.value, t].slice(-3);
+  if (kind === 'error') play('error');
   setTimeout(() => (toasts.value = toasts.value.filter((x) => x.id !== t.id)), ms);
 }
 
@@ -121,4 +129,14 @@ export function haptic(ms = 8): void {
   } catch {
     /* ignore */
   }
+}
+
+let comboId = 1;
+/** Shows the combo pop-up for a finished action; it fades by itself. */
+export function showCombo(title: string, sub = ''): void {
+  const c = { id: comboId++, title, sub };
+  combo.value = c;
+  setTimeout(() => {
+    if (combo.value?.id === c.id) combo.value = null;
+  }, 1100);
 }

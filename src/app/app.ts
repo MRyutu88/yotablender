@@ -55,6 +55,7 @@ import {
 } from './commands';
 import { makeEditTarget, TransformSession, type TransformKind } from './transform';
 import * as S from './state';
+import { play } from './fx';
 import { Autosaver, deleteProject, lastProjectId, listProjects, loadProject, saveProject } from './storage';
 import { collectFiles, imageToSquarePng, objFiles, pickFile, pickFiles, projectFile, safeFileName, shareOrDownload, textOf } from './files';
 import { importFbx, importGltf, importObj, importStl, ImportError, type ModelImportResult } from '../core/io/modelImport';
@@ -419,6 +420,7 @@ export class App implements SceneHost {
     S.hint.value = null;
     if (!c) return S.toast(`Nothing to ${verb.toLowerCase()}`);
     S.toast(`${verb}: ${c.label}`, 'info', 1200);
+    play(verb === 'Undo' ? 'undo' : 'redo');
     S.haptic(6);
     this.changed(true);
     this.autosaver.schedule();
@@ -441,6 +443,10 @@ export class App implements SceneHost {
     this.push(cmd);
     S.adjustLast.value = { kind: 'primitive', title: PRIMITIVE_LABELS[type], primitive: type, values: p };
     S.sheet.value = null;
+    if (!this.quietOps) {
+      play('run');
+      S.showCombo(`Add ${PRIMITIVE_LABELS[type]}`);
+    }
   }
 
   /** Adjust Last Operation for primitives: redo the add with new parameters. */
@@ -448,7 +454,12 @@ export class App implements SceneHost {
     const a = S.adjustLast.value;
     if (!a || a.kind !== 'primitive' || !a.primitive) return;
     this.history.undo();
-    this.addPrimitive(a.primitive, values);
+    this.quietOps = true;
+    try {
+      this.addPrimitive(a.primitive, values);
+    } finally {
+      this.quietOps = false;
+    }
   }
 
   /** A half box with Mirror (X) and Subdivision: the usual way to start a character. */
@@ -522,6 +533,8 @@ export class App implements SceneHost {
     );
     S.tool.value = 'move';
     S.hint.value = 'Drag to place the copy';
+    play('run');
+    S.showCombo('Duplicate', `+${copies.length} object${copies.length === 1 ? '' : 's'}`);
   }
 
   deleteSelectedObjects(): void {
@@ -534,6 +547,8 @@ export class App implements SceneHost {
         S.activeId.value = null;
       }),
     );
+    play('delete');
+    S.showCombo('Delete', `−${ids.length} object${ids.length === 1 ? '' : 's'}`);
   }
 
   deleteObject(id: string): void {
@@ -862,16 +877,25 @@ export class App implements SceneHost {
 
   // --- Edit operations --------------------------------------------------------------------
 
+  /** Set while Adjust Last re-runs an op: no sound or combo pop-up for each tweak. */
+  private quietOps = false;
+
   private runOp(label: string, fn: (o: SceneObject) => { data: MeshData; selection: Selection }): Command | null {
     const o = this.editObject();
     if (!o) return null;
     try {
+      const before = o.mesh.faces.length;
       const cmd = recordChange(this, label, { ids: [o.id] }, () => {
         const result = fn(o);
         o.mesh.setData(result.data);
         o.editSelection = convertSelectMode(o.mesh, result.selection, S.selectMode.value);
       });
       this.push(cmd);
+      if (!this.quietOps) {
+        const d = o.mesh.faces.length - before;
+        play(/cut/i.test(label) ? 'cut' : label === 'Delete' ? 'delete' : 'run');
+        S.showCombo(label, d ? `${d > 0 ? '+' : '−'}${Math.abs(d)} face${Math.abs(d) === 1 ? '' : 's'}` : '');
+      }
       return cmd;
     } catch (e) {
       if (e instanceof OpError) {
@@ -1063,6 +1087,15 @@ export class App implements SceneHost {
   adjustOp(values: Record<string, number>): void {
     const a = S.adjustLast.value;
     if (!a) return;
+    this.quietOps = true;
+    try {
+      this.rerunOp(a, values);
+    } finally {
+      this.quietOps = false;
+    }
+  }
+
+  private rerunOp(a: S.AdjustLast, values: Record<string, number>): void {
     if (a.kind === 'loopcut' && this.lastLoopEdge) {
       this.history.undo();
       this.loopCut(values.cuts, values.factor, this.lastLoopEdge);
@@ -1967,7 +2000,7 @@ export class App implements SceneHost {
     const region = 56; // CSS px around the finger, magnified into the loupe
     const sx = (l.x - region / 2) * dpr, sy = (l.y - region / 2) * dpr;
     ctx.imageSmoothingEnabled = true;
-    ctx.fillStyle = '#2a2c31';
+    ctx.fillStyle = '#1e1440';
     ctx.fillRect(0, 0, c.width, c.height);
     ctx.drawImage(this.vp.canvas, sx, sy, region * dpr, region * dpr, 0, 0, c.width, c.height);
   }

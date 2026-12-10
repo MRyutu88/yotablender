@@ -16,6 +16,9 @@
     "addon": "node scripts/build-addon.mjs"
   },
   "dependencies": {
+    "@fontsource/chakra-petch": "^5.3.1",
+    "@fontsource/pixelify-sans": "^5.3.1",
+    "@fontsource/press-start-2p": "^5.3.1",
     "@preact/signals": "^2.11.4",
     "fflate": "^0.8.3",
     "idb": "^8.0.4",
